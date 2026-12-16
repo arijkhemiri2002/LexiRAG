@@ -239,7 +239,59 @@ Reading the results:
 Limits: 14 in-scope answers give an indication, not a precise estimate. The full set can be run
 when the quota allows (`python scripts/run_generation_benchmark.py --judge-model openai/gpt-oss-120b --workers 1`).
 
-## 4. Source verification
+## 4. Multilingual questions (`data/eval/eval_multilingual.jsonl`)
+
+The set has 30 items: the held-out questions h01, h02, h04–h08 (in scope) and o01, o03, o14 (out
+of scope), each in French, English and Arabic. The English and Arabic versions were translated
+for this check; they are not official translations.
+
+### 4.1 Retrieval without LLM (`results/multilingual_retrieval.json`)
+
+Each question is sent as is to the retriever, with dense search and reranking. Command:
+`python scripts/run_multilingual_check.py --retrieval`.
+
+| Language | Expected article rank 1 | Top 5 | Top 10 | In-scope flagged weak | Out-of-scope flagged |
+|---|---|---|---|---|---|
+| French | 5 / 7 | 6 / 7 | 6 / 7 | 1 / 7 | 2 / 3 |
+| English | 6 / 7 | 6 / 7 | 6 / 7 | 0 / 7 | 2 / 3 |
+| Arabic | 1 / 7 | 2 / 7 | 2 / 7 | 2 / 7 | 2 / 3 |
+
+The multilingual models handle English against the French corpus about as well as French, but
+not Arabic. The model therefore always searches in French. The relevance check uses the
+question itself for English, and the model's first French search for Arabic.
+
+### 4.2 Full assistant (`results/multilingual_check_run1.json`, `_run2.json`)
+
+Command: `python scripts/run_multilingual_check.py --ids <ids> --pause 20 --name <run>`. The Groq
+quota limited this to 11 answers.
+
+**Run 1: 8 questions** (h01/h07/h08 in English; h01/h04/h05/o01 in Arabic; h06 in French)
+- Language detected and answer written in it: 8 / 8.
+- All searches in French: 8 / 8.
+- Expected article retrieved and cited: 7 / 7.
+- Unverified citations: 0.
+- Answers with 2–3 suggestions in the right language: 8 / 8.
+- o01-ar refused.
+- Two in-scope answers flagged as insufficient: h08-en and h01-ar. Both answers were correct and
+  cited the expected article. The relevance check had run on the model's keyword query, which
+  scores lower than a full question.
+
+**Changes after run 1:**
+- English is checked on the question itself.
+- The prompt asks for the full French question as the first search.
+
+**Run 2: 3 Arabic questions** (h01, h04, o01)
+- 3 / 3 in Arabic; expected article cited 2 / 2.
+- No false alarm; o01 refused.
+- The model still wrote keyword queries, so the Arabic relevance check stays less reliable than
+  the French one.
+
+Reading the answers:
+- Quoted article passages were kept in French, in quotation marks, then explained in the
+  answer language.
+- Article numbers stayed in 0–9 digits.
+
+## 5. Source verification
 
 Command: `python scripts/verify_against_jurisite.py`. Output: `results/source_verification.json`.
 

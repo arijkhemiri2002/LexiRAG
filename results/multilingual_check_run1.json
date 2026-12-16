@@ -1,0 +1,29 @@
+{
+  "created_at": "2026-12-16T22:54:39+00:00",
+  "dataset": "eval_multilingual.jsonl",
+  "llm": "défaut",
+  "question_ids": [
+    "h01-en",
+    "h01-ar",
+    "h04-ar",
+    "h05-ar",
+    "h06-fr",
+    "h07-en",
+    "h08-en",
+    "o01-ar"
+  ],
+  "n_questions": 8,
+  "n_errors": 0,
+  "language_detected_correctly": 8,
+  "answer_in_question_language": 8,
+  "all_searches_in_french": 8,
+  "in_scope": 7,
+  "expected_article_retrieved": 7,
+  "expected_article_cited": 7,
+  "in_scope_flagged_insufficient": 2,
+  "out_of_scope": 1,
+  "out_of_scope_flagged_insufficient": 1,
+  "answers_with_unverified_citations": 0,
+  "answers_with_2_or_3_suggestions": 8,
+  "suggestions_in_question_language": 8
+}

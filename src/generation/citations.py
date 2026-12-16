@@ -8,9 +8,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from src.retrieval.retriever import extract_article_refs
+from src.retrieval.retriever import extract_article_refs, normalize_digits
 
-_ENUM = re.compile(r"\barticles\s+((?:\d{1,4}(?:\s+bis)?\s*(?:,|et)\s*)+\d{1,4}(?:\s+bis)?)", re.IGNORECASE)
+_ENUM = re.compile(r"\barticles\s+((?:\d{1,4}(?:\s+bis)?\s*(?:,|et|and)\s*)+\d{1,4}(?:\s+bis)?)", re.IGNORECASE)
+# Arabic: "الفصول 5 و7 و9", "الفصلين 242 و 243", "الفصول 5، 7"
+_ENUM_AR = re.compile(r"(?:الفصول|الفصلين|فصول)\s*((?:\d{1,4}(?:\s*مكرر)?\s*(?:،|,|و)\s*)+\d{1,4}(?:\s*مكرر)?)")
 
 
 @dataclass
@@ -27,10 +29,16 @@ class CitationCheck:
 
 def extract_citations(answer: str) -> list[str]:
     """Article ids cited in ``answer``, including enumerations ("articles 5, 7 et 9")."""
+    answer = normalize_digits(answer)
     cited = extract_article_refs(answer)
     for m in _ENUM.finditer(answer):
         for num in re.findall(r"\d{1,4}(?:\s+bis)?", m.group(1)):
             aid = re.sub(r"\s+", " ", num.strip())
+            if aid not in cited:
+                cited.append(aid)
+    for m in _ENUM_AR.finditer(answer):
+        for num, bis in re.findall(r"(\d{1,4})(\s*مكرر)?", m.group(1)):
+            aid = f"{int(num)} bis" if bis else str(int(num))
             if aid not in cited:
                 cited.append(aid)
     return cited

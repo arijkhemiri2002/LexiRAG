@@ -68,11 +68,33 @@ class RetrievedArticle:
         return d
 
 
+# Arabic: "الفصل 242" (the COC numbers its articles as fusul), "بالفصل 93 مكرر", "المادة 7".
+ARABIC_ARTICLE_REF = re.compile(
+    r"(?:الفصول|الفصلين|الفصل|فصول|فصل|المواد|المادة)\s*(\d{1,4})(?:\s*(مكرر|bis))?", re.IGNORECASE
+)
+# Eastern Arabic (٠-٩) and Persian (۰-۹) digits -> 0-9
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def normalize_digits(text: str) -> str:
+    return text.translate(_DIGITS)
+
+
 def extract_article_refs(text: str) -> list[str]:
-    """Return article ids mentioned in ``text`` ("242", "93 bis"), in order, unique."""
-    seen: list[str] = []
+    """Return article ids mentioned in ``text`` ("242", "93 bis"), in order, unique.
+
+    French/English ("article 242", "art. 93 bis") and Arabic ("الفصل 242") forms.
+    """
+    text = normalize_digits(text)
+    found: list[tuple[int, str]] = []
     for m in ARTICLE_REF.finditer(text):
         aid = f"{int(m.group(1))} {m.group(2).lower()}" if m.group(2) else str(int(m.group(1)))
+        found.append((m.start(), aid))
+    for m in ARABIC_ARTICLE_REF.finditer(text):
+        aid = f"{int(m.group(1))} bis" if m.group(2) else str(int(m.group(1)))
+        found.append((m.start(), aid))
+    seen: list[str] = []
+    for _, aid in sorted(found):
         if aid not in seen:
             seen.append(aid)
     return seen

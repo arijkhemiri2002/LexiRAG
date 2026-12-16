@@ -1,0 +1,237 @@
+{
+  "created_at": "2026-12-16T22:52:03+00:00",
+  "dataset": "eval_multilingual.jsonl",
+  "mode": "question envoyée telle quelle au moteur de recherche (sans LLM)",
+  "per_language": {
+    "fr": {
+      "n_in_scope": 7,
+      "r1": 5,
+      "r5": 6,
+      "r10": 6,
+      "false_alarms": 1,
+      "n_out_of_scope": 3,
+      "oos_flagged": 2
+    },
+    "en": {
+      "n_in_scope": 7,
+      "r1": 6,
+      "r5": 6,
+      "r10": 6,
+      "false_alarms": 0,
+      "n_out_of_scope": 3,
+      "oos_flagged": 2
+    },
+    "ar": {
+      "n_in_scope": 7,
+      "r1": 1,
+      "r5": 2,
+      "r10": 2,
+      "false_alarms": 2,
+      "n_out_of_scope": 3,
+      "oos_flagged": 2
+    }
+  },
+  "per_question": [
+    {
+      "id": "h01-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 3.411125898361206,
+      "rank": 1
+    },
+    {
+      "id": "h01-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 3.8571362495422363,
+      "rank": 1
+    },
+    {
+      "id": "h01-ar",
+      "lang": "ar",
+      "weak": true,
+      "top_rerank": -1.4388551712036133,
+      "rank": null
+    },
+    {
+      "id": "h02-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 9.730721473693848,
+      "rank": 2
+    },
+    {
+      "id": "h02-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 7.999090671539307,
+      "rank": 1
+    },
+    {
+      "id": "h02-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": 4.48087739944458,
+      "rank": 2
+    },
+    {
+      "id": "h04-fr",
+      "lang": "fr",
+      "weak": true,
+      "top_rerank": -2.051440715789795,
+      "rank": null
+    },
+    {
+      "id": "h04-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 2.09700608253479,
+      "rank": 1
+    },
+    {
+      "id": "h04-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": -0.7034251689910889,
+      "rank": null
+    },
+    {
+      "id": "h05-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 9.822057723999023,
+      "rank": 1
+    },
+    {
+      "id": "h05-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 5.35332727432251,
+      "rank": 1
+    },
+    {
+      "id": "h05-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": 3.7660629749298096,
+      "rank": 1
+    },
+    {
+      "id": "h06-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 4.474475383758545,
+      "rank": 1
+    },
+    {
+      "id": "h06-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 5.756402969360352,
+      "rank": 1
+    },
+    {
+      "id": "h06-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": -0.2885660231113434,
+      "rank": null
+    },
+    {
+      "id": "h07-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 4.34456205368042,
+      "rank": 1
+    },
+    {
+      "id": "h07-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": -0.8630444407463074,
+      "rank": null
+    },
+    {
+      "id": "h07-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": 1.6572152376174927,
+      "rank": null
+    },
+    {
+      "id": "h08-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": 2.6117935180664062,
+      "rank": 1
+    },
+    {
+      "id": "h08-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": 1.7039482593536377,
+      "rank": 1
+    },
+    {
+      "id": "h08-ar",
+      "lang": "ar",
+      "weak": true,
+      "top_rerank": -1.4823741912841797,
+      "rank": null
+    },
+    {
+      "id": "o01-fr",
+      "lang": "fr",
+      "weak": true,
+      "top_rerank": -3.558758020401001
+    },
+    {
+      "id": "o01-en",
+      "lang": "en",
+      "weak": true,
+      "top_rerank": -4.122063159942627
+    },
+    {
+      "id": "o01-ar",
+      "lang": "ar",
+      "weak": true,
+      "top_rerank": -1.3723673820495605
+    },
+    {
+      "id": "o03-fr",
+      "lang": "fr",
+      "weak": true,
+      "top_rerank": -4.612934589385986
+    },
+    {
+      "id": "o03-en",
+      "lang": "en",
+      "weak": true,
+      "top_rerank": -2.5812909603118896
+    },
+    {
+      "id": "o03-ar",
+      "lang": "ar",
+      "weak": false,
+      "top_rerank": 0.03280196711421013
+    },
+    {
+      "id": "o14-fr",
+      "lang": "fr",
+      "weak": false,
+      "top_rerank": -0.531822681427002
+    },
+    {
+      "id": "o14-en",
+      "lang": "en",
+      "weak": false,
+      "top_rerank": -0.5634785294532776
+    },
+    {
+      "id": "o14-ar",
+      "lang": "ar",
+      "weak": true,
+      "top_rerank": -1.1924532651901245
+    }
+  ]
+}

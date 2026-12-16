@@ -40,6 +40,24 @@
   border-color: #1F4E79; background: #F3F7FB; transform: translateY(-1px);
 }
 
+/* ---- follow-up question buttons ----------------------------------------- */
+.st-key-suggestions .stButton button, .st-key-rtl_suggestions .stButton button {
+  justify-content: flex-start; border: 1px solid #DCE2EA; background: #fff;
+  transition: all .15s ease; min-height: 2.6rem;
+}
+.st-key-suggestions .stButton button p { text-align: left; }
+.st-key-suggestions .stButton button:hover, .st-key-rtl_suggestions .stButton button:hover {
+  border-color: #1F4E79; background: #F3F7FB;
+}
+
+/* ---- right-to-left text (Arabic) ----------------------------------------- */
+[class*="st-key-rtl_"] { direction: rtl; text-align: right; }
+[class*="st-key-rtl_"] p, [class*="st-key-rtl_"] li { text-align: right; }
+[class*="st-key-rtl_"] ul, [class*="st-key-rtl_"] ol { padding-right: 1.4em; padding-left: 0; }
+[class*="st-key-rtl_"] code { direction: ltr; unicode-bidi: embed; }
+/* the input box follows the direction of what is typed */
+[data-testid="stChatInput"] textarea { unicode-bidi: plaintext; text-align: start; }
+
 /* ---- chat messages ------------------------------------------------------- */
 [data-testid="stChatMessage"] { padding: .9rem 1rem; border-radius: 14px; }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),

@@ -87,3 +87,50 @@ def test_chat_search_only_mode(monkeypatch, mcp_clients, tmp_path):
     assert at.session_state["messages"][0]["content"].startswith("À quel âge")
     assert len(at.session_state["messages"]) == 2
     assert len(ConversationStore(tmp_path).list()) == 2
+
+
+def _block_ids(node) -> list[str]:
+    ids = []
+    for child in getattr(node, "children", {}).values():
+        proto = getattr(child, "proto", None)
+        if proto is not None and getattr(proto, "id", ""):
+            ids.append(proto.id)
+        ids.extend(_block_ids(child))
+    return ids
+
+
+def test_arabic_conversation_is_right_to_left_with_suggestions(monkeypatch, tmp_path):
+    """A saved Arabic exchange is laid out right-to-left and its follow-up questions are
+    offered as buttons. No MCP server is needed: nothing is asked."""
+    from streamlit.testing.v1 import AppTest
+
+    from src.conversations import ConversationStore
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("CONVERSATIONS_DIR", str(tmp_path))
+    store = ConversationStore(tmp_path)
+    conv = store.new()
+    conv["messages"] = [
+        {"role": "user", "content": "في أي سن يصبح الشخص راشدا؟"},
+        {"role": "assistant", "content": "سن الرشد عشرون سنة (الفصل 7 من مجلة الالتزامات والعقود).",
+         "result": {"answer": "…", "sources": [], "language": "ar",
+                    "suggestions": ["هل يمكن للقاصر أن يتاجر؟", "ما هي آثار القصور؟"]}},
+        {"role": "user", "content": "Quel est le délai de prescription ?"},
+        {"role": "assistant", "content": "Quinze ans (article 402 du COC).",
+         "result": {"answer": "…", "sources": [], "language": "fr",
+                    "suggestions": ["Le délai peut-il être interrompu ?", "Quels délais plus courts existent ?"]}},
+    ]
+    store.save(conv)
+
+    at = AppTest.from_file(str(PROJECT_ROOT / "app/streamlit_app.py"), default_timeout=120)
+    at.run()
+    at.button(key=f"conv_{conv['id']}").click().run()
+    assert not at.exception
+    ids = _block_ids(at.main)
+    assert any(i.endswith("-rtl_msg_0") for i in ids) and any(i.endswith("-rtl_msg_1") for i in ids)
+    assert not any(i.endswith("-rtl_msg_2") or i.endswith("-rtl_msg_3") for i in ids)  # French stays LTR
+    # only the last answer's suggestions are offered (French here: left-to-right container)
+    labels = [b.label for b in at.button]
+    assert "Le délai peut-il être interrompu ?" in labels and "هل يمكن للقاصر أن يتاجر؟" not in labels
+    assert any(i.endswith("-suggestions") and "rtl_" not in i for i in ids)

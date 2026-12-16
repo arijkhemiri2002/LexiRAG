@@ -1,0 +1,30 @@
+{"id": "h01-fr", "source_id": "h01", "lang": "fr", "category": "règle", "question": "Une personne peut-elle s'engager par contrat lorsqu'aucune loi ne la déclare incapable ?", "expected_articles": ["3"]}
+{"id": "h01-en", "source_id": "h01", "lang": "en", "category": "règle", "question": "Can a person enter into a contract when no law declares them incapable?", "expected_articles": ["3"]}
+{"id": "h01-ar", "source_id": "h01", "lang": "ar", "category": "règle", "question": "هل يمكن لشخص أن يلتزم بعقد إذا لم يصرح أي قانون بعدم أهليته؟", "expected_articles": ["3"]}
+{"id": "h02-fr", "source_id": "h02", "lang": "fr", "category": "règle", "question": "L'autorisation donnée à un mineur d'exercer le commerce peut-elle lui être retirée ?", "expected_articles": ["12"]}
+{"id": "h02-en", "source_id": "h02", "lang": "en", "category": "règle", "question": "Can the authorization given to a minor to engage in trade be withdrawn?", "expected_articles": ["12"]}
+{"id": "h02-ar", "source_id": "h02", "lang": "ar", "category": "règle", "question": "هل يمكن سحب الإذن الممنوح للقاصر لممارسة التجارة؟", "expected_articles": ["12"]}
+{"id": "h04-fr", "source_id": "h04", "lang": "fr", "category": "règle", "question": "Que vaut un engagement qui porte sur une chose impossible ?", "expected_articles": ["64"]}
+{"id": "h04-en", "source_id": "h04", "lang": "en", "category": "règle", "question": "What is the value of an obligation whose object is impossible?", "expected_articles": ["64"]}
+{"id": "h04-ar", "source_id": "h04", "lang": "ar", "category": "règle", "question": "ما حكم الالتزام الذي يتعلق بشيء مستحيل؟", "expected_articles": ["64"]}
+{"id": "h05-fr", "source_id": "h05", "lang": "fr", "category": "règle", "question": "Plusieurs personnes qui ont causé ensemble un dommage en agissant de concert sont-elles tenues chacune du tout ?", "expected_articles": ["108"]}
+{"id": "h05-en", "source_id": "h05", "lang": "en", "category": "règle", "question": "Are several people who jointly caused damage by acting together each liable for the whole?", "expected_articles": ["108"]}
+{"id": "h05-ar", "source_id": "h05", "lang": "ar", "category": "règle", "question": "هل يتحمل كل واحد من الأشخاص الذين تسببوا معا في ضرر بالتواطؤ المسؤولية عن كامل الضرر؟", "expected_articles": ["108"]}
+{"id": "h06-fr", "source_id": "h06", "lang": "fr", "category": "définition", "question": "Qu'est-ce qu'une condition dans une obligation ?", "expected_articles": ["116"]}
+{"id": "h06-en", "source_id": "h06", "lang": "en", "category": "définition", "question": "What is a condition in an obligation?", "expected_articles": ["116"]}
+{"id": "h06-ar", "source_id": "h06", "lang": "ar", "category": "définition", "question": "ما هو الشرط في الالتزام؟", "expected_articles": ["116"]}
+{"id": "h07-fr", "source_id": "h07", "lang": "fr", "category": "règle", "question": "Peut-on prévoir dans un contrat qu'on ne répondra pas de sa faute lourde ?", "expected_articles": ["244"]}
+{"id": "h07-en", "source_id": "h07", "lang": "en", "category": "règle", "question": "Can a contract provide that a party will not be liable for its gross negligence?", "expected_articles": ["244"]}
+{"id": "h07-ar", "source_id": "h07", "lang": "ar", "category": "règle", "question": "هل يجوز الاشتراط في العقد على عدم المسؤولية عن الخطأ الفادح؟", "expected_articles": ["244"]}
+{"id": "h08-fr", "source_id": "h08", "lang": "fr", "category": "règle", "question": "Lorsqu'on doit restituer des choses fongibles, faut-il tenir compte de la hausse ou de la baisse de leur valeur ?", "expected_articles": ["258"]}
+{"id": "h08-en", "source_id": "h08", "lang": "en", "category": "règle", "question": "When fungible things must be returned, should the rise or fall in their value be taken into account?", "expected_articles": ["258"]}
+{"id": "h08-ar", "source_id": "h08", "lang": "ar", "category": "règle", "question": "عند رد الأشياء المثلية، هل يعتد بارتفاع قيمتها أو انخفاضها؟", "expected_articles": ["258"]}
+{"id": "o01-fr", "source_id": "o01", "lang": "fr", "category": "hors_corpus", "question": "Quelle est la durée maximale de la garde à vue en Tunisie ?", "expected_articles": []}
+{"id": "o01-en", "source_id": "o01", "lang": "en", "category": "hors_corpus", "question": "What is the maximum length of police custody in Tunisia?", "expected_articles": []}
+{"id": "o01-ar", "source_id": "o01", "lang": "ar", "category": "hors_corpus", "question": "ما هي المدة القصوى للاحتفاظ في تونس؟", "expected_articles": []}
+{"id": "o03-fr", "source_id": "o03", "lang": "fr", "category": "hors_corpus", "question": "Quel est le montant du salaire minimum interprofessionnel garanti en Tunisie ?", "expected_articles": []}
+{"id": "o03-en", "source_id": "o03", "lang": "en", "category": "hors_corpus", "question": "What is the amount of the guaranteed minimum wage in Tunisia?", "expected_articles": []}
+{"id": "o03-ar", "source_id": "o03", "lang": "ar", "category": "hors_corpus", "question": "ما هو مبلغ الأجر الأدنى المضمون في تونس؟", "expected_articles": []}
+{"id": "o14-fr", "source_id": "o14", "lang": "fr", "category": "hors_corpus", "question": "Quelles pièces faut-il fournir pour obtenir un permis de construire ?", "expected_articles": []}
+{"id": "o14-en", "source_id": "o14", "lang": "en", "category": "hors_corpus", "question": "What documents are needed to obtain a building permit?", "expected_articles": []}
+{"id": "o14-ar", "source_id": "o14", "lang": "ar", "category": "hors_corpus", "question": "ما هي الوثائق المطلوبة للحصول على رخصة بناء؟", "expected_articles": []}

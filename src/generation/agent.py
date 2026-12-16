@@ -33,7 +33,13 @@ from src.config import Settings, get_settings
 from src.generation.citations import CitationCheck, verify_citations
 from src.generation.llm import get_chat_model
 from src.generation.mcp_client import MCPToolClient, parse_tool_payload
-from src.generation.prompts import FINAL_ANSWER_INSTRUCTION, INSUFFICIENT_MARKER, SYSTEM_PROMPT
+from src.generation.language import detect_language
+from src.generation.prompts import (
+    build_system_prompt,
+    final_answer_instruction,
+    has_insufficient_marker,
+    split_suggestions,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +72,8 @@ class AssistantAnswer:
     insufficient_evidence: bool = False
     insufficiency_reasons: list[str] = field(default_factory=list)
     latency_s: float = 0.0
+    language: str = "fr"  # language of the question, and of the answer
+    suggestions: list[str] = field(default_factory=list)  # follow-up questions proposed by the model
 
     @property
     def contexts(self) -> list[str]:
@@ -85,6 +93,8 @@ class AssistantAnswer:
             "insufficient_evidence": self.insufficient_evidence,
             "insufficiency_reasons": self.insufficiency_reasons,
             "latency_s": round(self.latency_s, 2),
+            "language": self.language,
+            "suggestions": self.suggestions,
         }
 
 
@@ -182,8 +192,9 @@ class LegalAssistant:
         self._llm_forced = self.llm.bind_tools(tools, tool_choice=SEARCH_TOOL)
         self._llm_auto = self.llm.bind_tools(tools)
 
-    def _build_messages(self, question: str, history: list[tuple[str, str]] | None) -> list[BaseMessage]:
-        messages: list[BaseMessage] = [SystemMessage(SYSTEM_PROMPT)]
+    def _build_messages(self, question: str, history: list[tuple[str, str]] | None,
+                        language: str = "fr") -> list[BaseMessage]:
+        messages: list[BaseMessage] = [SystemMessage(build_system_prompt(language))]
         for user_msg, assistant_msg in (history or [])[-HISTORY_TURNS:]:
             if len(assistant_msg) > HISTORY_ANSWER_CHARS:
                 assistant_msg = assistant_msg[:HISTORY_ANSWER_CHARS] + " […]"
@@ -203,7 +214,8 @@ class LegalAssistant:
         if not question:
             raise ValueError("La question est vide.")
         start = time.perf_counter()
-        messages = self._build_messages(question, history)
+        language = detect_language(question)
+        messages = self._build_messages(question, history, language)
         sources: dict[str, dict] = {}
         tool_calls: list[dict] = []
         weak_flags: list[bool] = []
@@ -244,11 +256,11 @@ class LegalAssistant:
                     messages.append(tool_msg)
                     self._collect_sources(payload, sources)
             if final is None:
-                messages.append(HumanMessage(FINAL_ANSWER_INSTRUCTION))
+                messages.append(HumanMessage(final_answer_instruction(language)))
                 _fit_to_budget(messages, budget)
                 final = self.llm.invoke(messages)
             if tool_calls:
-                weak_flags.append(self._evidence_is_weak(question))
+                weak_flags.append(self._evidence_is_weak(self._evidence_query(question, language, tool_calls)))
         except Exception as exc:
             logger.exception("Échec de génération")
             if _is_rate_limit_error(exc):
@@ -256,6 +268,7 @@ class LegalAssistant:
             raise AssistantError(f"Erreur pendant la génération : {exc}") from exc
 
         answer_text = final.content if isinstance(final.content, str) else str(final.content)
+        answer_text, suggestions = split_suggestions(answer_text)
         if (final.response_metadata or {}).get("finish_reason") == "length":
             answer_text = answer_text.rstrip() + (
                 "\n\n_[Réponse tronquée : limite de longueur atteinte (LLM_MAX_OUTPUT_TOKENS). "
@@ -266,6 +279,8 @@ class LegalAssistant:
             answer=answer_text.strip(),
             sources=sorted(sources.values(), key=_source_rank),
             tool_calls=tool_calls,
+            language=language,
+            suggestions=suggestions,
         )
         known = {**{str(s["article_id"]): s for s in (prior_sources or [])}, **sources}
         result.citation_check = verify_citations(
@@ -310,6 +325,24 @@ class LegalAssistant:
                          "id": f"{FALLBACK_ID}0", "type": "tool_call"}],
         )
 
+    @staticmethod
+    def _evidence_query(question: str, language: str, tool_calls: list[dict]) -> str:
+        """Query used for the relevance check.
+
+        The corpus and the relevance threshold are French. English questions get
+        reranker scores on the same scale as French ones (results/multilingual_retrieval.json),
+        so the question itself is used. Arabic questions do not: the check uses the
+        first search written by the model, which the prompt asks to be the full French
+        translation of the question (no extra LLM call). Without one (application
+        fallback search), the question itself.
+        """
+        if language in ("fr", "en"):
+            return question
+        for call in tool_calls:
+            if call["name"] == SEARCH_TOOL and call.get("issued_by") == "llm" and call["args"].get("query"):
+                return str(call["args"]["query"])
+        return question
+
     def _evidence_is_weak(self, question: str) -> bool:
         """Relevance check on the user's *original* question.
 
@@ -341,9 +374,9 @@ class LegalAssistant:
         elif weak_flags and all(weak_flags):
             reasons.append("Aucun article du COC ne paraît vraiment pertinent pour cette question "
                            "(score de pertinence faible).")
-        if INSUFFICIENT_MARKER.lower() in result.answer.lower():
+        if has_insufficient_marker(result.answer):
             reasons.append("Le modèle indique que les documents ne suffisent pas pour répondre.")
-        if not result.citation_check.verified and INSUFFICIENT_MARKER.lower() not in result.answer.lower():
+        if not result.citation_check.verified and not has_insufficient_marker(result.answer):
             reasons.append("La réponse ne cite aucun article retrouvé.")
         if result.citation_check.unverified:
             reasons.append(

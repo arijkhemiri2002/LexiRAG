@@ -1,6 +1,6 @@
 # LexiRAG – French-language legal assistant for Tunisian contract law
 
-LexiRAG answers legal questions in French using the **Tunisian Code des obligations et des
+LexiRAG answers legal questions (in French, English or Arabic) using the **Tunisian Code des obligations et des
 contrats (COC)**. It retrieves the relevant articles, generates an answer grounded only in
 those articles, cites the exact article numbers, checks those citations and warns when the
 available documents are not sufficient.
@@ -15,7 +15,12 @@ available documents are not sufficient.
   abstention metrics for generation.
 - **Interface:** a Streamlit chat with citations, excerpts, history and insufficient-evidence
   warnings. Conversations are saved to `data/conversations/` and listed in the sidebar, where
-  they can be reopened, continued or deleted.
+  they can be reopened, continued or deleted. After each answer, 2 or 3 follow-up questions are
+  offered as buttons.
+- **Languages:** questions can be asked in French, English or Modern Standard Arabic. The language is
+  detected automatically and the answer is written in it (Arabic is displayed right-to-left).
+  Searches always run in French, the language of the corpus, and quoted article text stays in
+  French, untranslated.
 
 ---
 
@@ -117,6 +122,8 @@ python -m src.mcp_server.server --transport streamable-http --port 8765
 python scripts/run_retrieval_benchmark.py      # -> results/retrieval_benchmark.{json,csv}
 python scripts/run_generation_benchmark.py     # needs an LLM key -> results/generation_*.json, ragas_scores.csv
 python scripts/verify_against_jurisite.py      # -> results/source_verification.json
+python scripts/run_multilingual_check.py --retrieval            # no LLM -> results/multilingual_retrieval.json
+python scripts/run_multilingual_check.py --ids h01-en,h01-ar    # LLM -> results/multilingual_check.json
 
 # Tests
 pytest                     # all tests (integration tests need the built index)
@@ -192,6 +199,36 @@ The only unverified citation came from an out-of-scope answer and was flagged by
 Faithfulness is lowered mostly by the mandatory disclaimer and explanatory paraphrases (from
 reading the lowest answers). Command, incidents and per-question reading: docs/evaluation.md §3.
 
+### Multilingual questions (`data/eval/eval_multilingual.jsonl`)
+
+10 held-out questions (7 in scope, 3 out of scope), each in French, English and Arabic. The
+English and Arabic versions were translated for the project; they are not official translations.
+
+Sent as is to the retriever (no LLM), the expected article is in the top 10 for 6/7 French,
+6/7 English but only 2/7 Arabic questions. This is why the model must search in French.
+
+With the full assistant (`qwen/qwen3.8-27b`, 8 questions: 3 English, 4 Arabic, 1 French):
+
+| Check | Result |
+|---|---|
+| Language detected correctly | 8 / 8 |
+| Answer written in the question's language | 8 / 8 |
+| All searches written in French | 8 / 8 |
+| Expected article retrieved and cited | 7 / 7 |
+| Unverified citations | 0 |
+| 2–3 follow-up questions, in the question's language | 8 / 8 |
+| Out-of-scope question (Arabic) refused | 1 / 1 |
+| In-scope questions wrongly flagged insufficient | 2 / 7 |
+
+The 2 false alarms (one English, one Arabic) came from the relevance check, which ran on the
+model's keyword query instead of a full question. Since then, English questions are checked as
+they are, because their reranker scores match French ones (0/7 false alarms without LLM), and the
+prompt asks for a full French question as the first search. A second run on 3 Arabic questions
+gave no false alarm and refused the out-of-scope one (`results/multilingual_check_run2.json`).
+The model still wrote keyword queries in that run, so the Arabic check remains less reliable
+than the French one. Quoted articles stayed in French in every answer read.
+This is a small sample: an indication, not a measurement.
+
 ## 6. Requirements checklist
 
 Status meanings:
@@ -219,7 +256,9 @@ Status meanings:
 | Streamlit chat interface | ✅ verified | `tests/test_app.py` (search-only mode); also driven with the real LLM, including a follow-up question that uses the history |
 | Answers, references, excerpts, history, warnings | ✅ verified (search-only mode) | same test: history, excerpts and insufficient-evidence warning |
 | Saved conversations, history sidebar | ✅ verified (search-only mode) | `tests/test_app.py` (save, new conversation, reopen) and `tests/test_conversations.py` |
-| Unit tests | ✅ | 35 tests (`pytest`) |
+| Multilingual questions (FR / EN / Arabic) | ✅ verified on a sample | `src/generation/language.py`; 8 + 3 real runs (§5); `tests/test_multilingual.py`; right-to-left display in `tests/test_app.py` |
+| Follow-up question suggestions | ✅ verified | parsed from the answer (`prompts.split_suggestions`); 11 / 11 real answers carried 2–3 suggestions |
+| Unit tests | ✅ | 68 tests (`pytest`) |
 | Environment variables for keys | ✅ | `.env.example`; no credentials in code |
 
 ## 7. Project structure
@@ -230,7 +269,7 @@ LexiRAG/
 ├── data/
 │   ├── raw/pdf/tn034fr.pdf        # official source (WIPO Lex)
 │   ├── processed/                 # articles.jsonl, chunks.jsonl, repealed ranges, ingestion report
-│   └── eval/eval_set.jsonl        # evaluation questions
+│   └── eval/                      # eval_set, eval_heldout, eval_multilingual (.jsonl)
 ├── docs/                          # architecture.md, evaluation.md
 ├── results/                       # benchmark outputs (JSON/CSV)
 ├── scripts/                       # download, build index, ask, benchmarks, source verification
@@ -238,7 +277,7 @@ LexiRAG/
 │   ├── config.py                  # settings from environment variables
 │   ├── ingestion/                 # pdf_loader, parser, chunking, pipeline
 │   ├── retrieval/                 # embeddings (E5), vector_store (Qdrant), retriever, lexical (BM25)
-│   ├── generation/                # llm, prompts, mcp_client, agent, citations
+│   ├── generation/                # llm, prompts, language, mcp_client, agent, citations
 │   ├── mcp_server/server.py       # MCP tools
 │   └── evaluation/                # metrics, dataset, retrieval_eval, generation_eval
 └── tests/
@@ -254,3 +293,7 @@ LexiRAG/
   paraphrased question, and repealed ranges are poorly matched by semantic search, although exact
   references work. See the per-question details in `results/retrieval_benchmark.json`.
 - The cross-encoder adds about 1 s of CPU time per search.
+- Arabic questions depend on the model translating them into French for the search. If the
+  model does not call the tool itself, the application searches with the Arabic question, which
+  retrieves poorly. Tunisian dialect (derja) is not supported.
+- The interface labels (chips, warnings, buttons) stay in French whatever the question language.

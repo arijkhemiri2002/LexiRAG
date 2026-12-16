@@ -107,7 +107,23 @@ The server is built on FastMCP from the official MCP Python SDK and exposes two 
 * **Prompt (`prompts.py`):** answer only from tool results; cite as "(article N du COC)"; never
   cite an article that was not retrieved; begin with "Informations insuffisantes :" when the
   articles do not answer the question; mention repealed articles; answer in French; end with a
-  disclaimer (not legal advice, 2005 edition).
+  disclaimer (not legal advice, 2005 edition); then a `SUGGESTIONS` line followed by 2 or 3
+  follow-up questions, which `split_suggestions` removes from the answer and returns separately.
+* **Languages (`language.py`, `prompts.build_system_prompt`):**
+  - `detect_language` is rule-based, with no dependency. Arabic is recognised by its script;
+    French or English by frequent words. When in doubt, it returns French.
+  - French questions get the original prompt. For English or Arabic, rules are added:
+    - answer in that language, with the citation form "(Article N of the COC)" or
+      "(الفصل N من مجلة الالتزامات والعقود)";
+    - search in French, with the first query being the full French translation of the question;
+    - keep article numbers in 0–9 digits;
+    - quote article text in French, untranslated.
+  - The insufficiency marker exists in each language.
+  - The citation checker also reads Arabic references ("الفصل 242", "الفصول 5 و7", "93 مكرر")
+    and Eastern Arabic digits.
+  - The relevance check runs on the question for French and English. For Arabic, it runs on the
+    model's first French search: Arabic questions sent as is score poorly against the French
+    corpus (`results/multilingual_retrieval.json`).
 
 ## 6. Interface (`app/streamlit_app.py`)
 
@@ -130,6 +146,10 @@ The server is built on FastMCP from the official MCP Python SDK and exposes two 
     source);
   - an expander with the exact MCP tool calls.
 * Without an LLM key, the app switches to search-only mode, which calls the MCP tool directly.
+* Arabic messages (questions detected as Arabic, answers whose `language` is `ar`) are placed in
+  containers keyed `rtl_*`, laid out right-to-left by `style.css`. Article excerpts stay
+  left-to-right in French. The chat input follows the direction of the text typed.
+* The follow-up questions of the last answer are shown as buttons. A click asks that question.
 * The MCP client is a `st.cache_resource`, so a single server process serves the whole app.
 
 ## 7. Notable trade-offs

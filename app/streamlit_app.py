@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
 
 from src.config import get_settings  # noqa: E402
 from src.conversations import ConversationStore  # noqa: E402
+from src.generation.language import detect_language, is_rtl  # noqa: E402
 from src.generation.llm import llm_is_configured  # noqa: E402
 from src.generation.mcp_client import MCPToolClient  # noqa: E402
 
@@ -64,6 +65,36 @@ def esc(text) -> str:
 
 
 # --------------------------------------------------------------------------- rendering
+def render_text(text: str, language: str, key: str) -> None:
+    """Message text; Arabic is laid out right-to-left (see .st-key-rtl_* in style.css)."""
+    if is_rtl(language):
+        with st.container(key=f"rtl_{key}"):
+            st.markdown(text)
+    else:
+        st.markdown(text)
+
+
+def message_language(msg: dict) -> str:
+    if msg["role"] == "assistant":
+        return (msg.get("result") or {}).get("language", "fr")  # older conversations: French
+    return detect_language(msg["content"])
+
+
+def render_suggestions(result: dict) -> None:
+    """Follow-up questions proposed after the last answer; a click asks the question."""
+    suggestions = result.get("suggestions") or []
+    if not suggestions:
+        return
+    rtl = is_rtl(result.get("language"))
+    st.markdown('<div class="lx-section-label">Questions suggérées</div>', unsafe_allow_html=True)
+    with st.container(key="rtl_suggestions" if rtl else "suggestions"):
+        for i, suggestion in enumerate(suggestions):
+            if st.button(suggestion, key=f"suggestion_{i}", icon=":material/subdirectory_arrow_right:",
+                         use_container_width=True):
+                st.session_state.pending_question = suggestion
+                st.rerun()
+
+
 def render_sources(sources: list[dict], cited: set[str]) -> None:
     if not sources:
         st.caption("Aucun article retrouvé.")
@@ -219,7 +250,7 @@ def build_memory() -> tuple[list[tuple[str, str]], list[dict]]:
 def answer(question: str) -> None:
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user", avatar=USER_AVATAR):
-        st.markdown(question)
+        render_text(question, detect_language(question), "pending_question")
 
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         try:
@@ -254,7 +285,7 @@ def answer(question: str) -> None:
                 content = f"Erreur : {exc}"
                 result = None
 
-        st.markdown(content)
+        render_text(content, (result or {}).get("language", "fr"), "pending_answer")
         if result:
             render_result(result)
     st.session_state.messages.append({"role": "assistant", "content": content, "result": result})
@@ -292,15 +323,17 @@ if not messages:
 else:
     n_questions = sum(1 for m in messages if m["role"] == "user")
     st.markdown(
-        f'<div class="lx-convtitle"><h2>{esc(st.session_state.conv["title"])}</h2>'
+        f'<div class="lx-convtitle"><h2 dir="auto">{esc(st.session_state.conv["title"])}</h2>'
         f"<span>{n_questions} question(s)</span></div>",
         unsafe_allow_html=True,
     )
-    for msg in messages:
+    for i, msg in enumerate(messages):
         with st.chat_message(msg["role"], avatar=USER_AVATAR if msg["role"] == "user" else ASSISTANT_AVATAR):
-            st.markdown(msg["content"])
+            render_text(msg["content"], message_language(msg), f"msg_{i}")
             if msg.get("result"):
                 render_result(msg["result"])
+    if messages[-1]["role"] == "assistant" and messages[-1].get("result"):
+        render_suggestions(messages[-1]["result"])
 
 question = st.chat_input("Posez votre question juridique…") or st.session_state.pop("pending_question", None)
 if question:
