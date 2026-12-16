@@ -77,7 +77,7 @@ Source: [WIPO Lex – Tunisian Legislation](https://www.wipo.int/wipolex/fr/legi
 1. Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/arijkhemiri2002/LexiRAG
 cd LexiRAG
 ```
 
