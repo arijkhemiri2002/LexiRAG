@@ -1,0 +1,21 @@
+# Environment & secrets
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Generated data (rebuild with scripts/build_index.py / verify_against_jurisite.py)
+data/qdrant/
+data/raw/jurisite/
+*.part
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

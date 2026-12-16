@@ -1,0 +1,144 @@
+{
+  "created_at": "2026-12-16T15:20:25+00:00",
+  "jurisite_pages": 133,
+  "jurisite_articles_extracted": 1302,
+  "pdf_articles_in_force": 1399,
+  "articles_compared": 1299,
+  "similarity_mean": 0.9903,
+  "similarity_median": 1.0,
+  "share_similarity_ge_0.95": 0.9607,
+  "articles_below_0.9": [
+    {
+      "article_id": "1487",
+      "similarity": 0.3018
+    },
+    {
+      "article_id": "15",
+      "similarity": 0.367
+    },
+    {
+      "article_id": "995",
+      "similarity": 0.3928
+    },
+    {
+      "article_id": "1434",
+      "similarity": 0.4664
+    },
+    {
+      "article_id": "6",
+      "similarity": 0.6095
+    },
+    {
+      "article_id": "976",
+      "similarity": 0.6535
+    },
+    {
+      "article_id": "1475",
+      "similarity": 0.6564
+    },
+    {
+      "article_id": "762",
+      "similarity": 0.6602
+    },
+    {
+      "article_id": "9",
+      "similarity": 0.6615
+    },
+    {
+      "article_id": "1067",
+      "similarity": 0.6639
+    },
+    {
+      "article_id": "24",
+      "similarity": 0.6646
+    },
+    {
+      "article_id": "1457",
+      "similarity": 0.6655
+    },
+    {
+      "article_id": "837",
+      "similarity": 0.668
+    },
+    {
+      "article_id": "820",
+      "similarity": 0.7545
+    },
+    {
+      "article_id": "739",
+      "similarity": 0.7986
+    },
+    {
+      "article_id": "1527",
+      "similarity": 0.8
+    },
+    {
+      "article_id": "1481",
+      "similarity": 0.814
+    },
+    {
+      "article_id": "485",
+      "similarity": 0.8176
+    },
+    {
+      "article_id": "460",
+      "similarity": 0.8203
+    },
+    {
+      "article_id": "757",
+      "similarity": 0.8243
+    },
+    {
+      "article_id": "531",
+      "similarity": 0.8254
+    },
+    {
+      "article_id": "479",
+      "similarity": 0.8375
+    },
+    {
+      "article_id": "1031",
+      "similarity": 0.8391
+    },
+    {
+      "article_id": "1162",
+      "similarity": 0.8426
+    },
+    {
+      "article_id": "808",
+      "similarity": 0.8645
+    },
+    {
+      "article_id": "496",
+      "similarity": 0.8664
+    },
+    {
+      "article_id": "707",
+      "similarity": 0.8706
+    },
+    {
+      "article_id": "1001",
+      "similarity": 0.8734
+    },
+    {
+      "article_id": "1308",
+      "similarity": 0.8744
+    },
+    {
+      "article_id": "746",
+      "similarity": 0.8769
+    },
+    {
+      "article_id": "591",
+      "similarity": 0.8889
+    },
+    {
+      "article_id": "173",
+      "similarity": 0.893
+    },
+    {
+      "article_id": "22",
+      "similarity": 0.8947
+    }
+  ]
+}

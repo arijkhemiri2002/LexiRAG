@@ -1,0 +1,33 @@
+# Versions tested for LexiRAG (Python 3.12, Windows 11, CPU)
+
+# LangChain
+langchain-core>=1.6,<2
+langchain-text-splitters>=1.1,<2
+langchain-qdrant>=1.1,<2
+langchain-groq>=1.1,<2
+langchain-openai>=1.6,<2
+langchain-mcp-adapters>=0.3,<0.4
+
+# MCP (Model Context Protocol) Python SDK
+mcp>=1.30,<2
+
+# Vector store, embeddings, reranker
+qdrant-client>=1.19,<2
+sentence-transformers>=6.1
+torch>=2.6
+
+# Documents
+pymupdf>=2.1
+requests>=2.32
+
+# Evaluation
+rank-bm25>=0.2.2
+ragas>=0.4.4,<0.5
+pandas>=2.2
+
+# Interface & utilities
+streamlit>=1.52
+python-dotenv>=1.2
+
+# Tests
+pytest>=9

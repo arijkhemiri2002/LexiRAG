@@ -1,0 +1,18 @@
+# Qdrant vector database for LexiRAG (official image).
+# Start:  docker compose up -d      Stop: docker compose down
+# The data lives in the named volume "lexirag_qdrant_storage" and survives
+# container restarts and removals (only `docker compose down -v` deletes it).
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.4
+    container_name: lexirag-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"   # REST API + dashboard (http://localhost:6333/dashboard)
+      - "6334:6334"   # gRPC
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:
+    name: lexirag_qdrant_storage

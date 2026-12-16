@@ -1,0 +1,20 @@
+{
+  "created_at": "2026-12-16T15:47:19+00:00",
+  "llm": "groq:llama-3.3-70b-versatile",
+  "n_questions": 39,
+  "citation_and_abstention": {
+    "n_answered": 0,
+    "n_errors": 39,
+    "expected_article_retrieved_by_agent": null,
+    "expected_article_cited": null,
+    "citation_precision": null,
+    "answers_with_unverified_citations": null,
+    "out_of_scope_flagged_insufficient": null,
+    "in_scope_flagged_insufficient": null,
+    "mean_tool_calls": null,
+    "mean_latency_s": null
+  },
+  "ragas": {
+    "error": "Aucune réponse à évaluer avec RAGAS."
+  }
+}

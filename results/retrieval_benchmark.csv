@@ -1,0 +1,5 @@
+system,mrr,recall@1,precision@1,hit_rate@1,ndcg@1,recall@3,precision@3,hit_rate@3,ndcg@3,recall@5,precision@5,hit_rate@5,ndcg@5,recall@10,precision@10,hit_rate@10,ndcg@10,relevance_threshold,top1_relevance_in_scope_min,top1_relevance_in_scope_mean,top1_relevance_out_of_scope_max,top1_relevance_out_of_scope_mean,out_of_scope_flagged_rate,in_scope_false_alarm_rate
+dense_e5_qdrant,0.7946,0.6571,0.7143,0.7143,0.7143,0.8571,0.3143,0.8857,0.7929,0.8714,0.1943,0.8857,0.8004,0.9,0.1,0.9143,0.8099,0.8,0.8382,0.8737,0.851,0.833,0.0,0.0
+bm25,0.5465,0.3714,0.4,0.4,0.4,0.6429,0.2381,0.6571,0.5515,0.6714,0.1486,0.6857,0.5638,0.7857,0.0857,0.8,0.601,,,,,,,
+hybrid_rrf,0.7079,0.5571,0.6,0.6,0.6,0.7857,0.2857,0.8,0.7016,0.8143,0.1771,0.8286,0.7127,0.9286,0.1029,0.9429,0.753,,,,,,,
+dense_rerank,0.8476,0.7429,0.8,0.8,0.8,0.8857,0.3238,0.9143,0.8402,0.8857,0.1943,0.9143,0.8402,0.8857,0.0971,0.9143,0.8402,-1.0,-3.1188,3.9266,-1.243,-2.1094,1.0,0.1429
