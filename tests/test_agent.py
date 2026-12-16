@@ -118,6 +118,25 @@ def test_fallback_search_when_provider_rejects_forced_tool_choice():
     assert not ans.insufficient_evidence
 
 
+def test_malformed_tool_call_in_later_round_still_gives_an_answer():
+    """Seen with qwen on Groq: a later round emits an invalid tool call (400 tool_use_failed).
+    The articles already retrieved are kept and a final answer is requested without tools."""
+    def script(messages, i):
+        if i == 0:
+            return tool_call("search_legal_articles", {"query": "majorité"})
+        if i == 1:
+            raise RuntimeError("Error code: 400 - {'error': {'message': \"tool call validation failed: "
+                               "parameters for tool search_legal_articles did not match schema\", "
+                               "'code': 'tool_use_failed'}}")
+        return AIMessage(content="La majorité est à vingt ans (article 7 du COC).")
+
+    assistant, llm, _ = _assistant(script, SEARCH_OK)
+    ans = assistant.ask("À quel âge est-on majeur ?")
+    assert ans.answer == "La majorité est à vingt ans (article 7 du COC)."
+    assert ans.citation_check.verified == ["7"]
+    assert len(llm.calls) == 3  # forced search, failed round, final answer without tools
+
+
 def test_unrelated_provider_error_is_not_hidden():
     def script(messages, i):
         raise RuntimeError("Error code: 401 - invalid api key")

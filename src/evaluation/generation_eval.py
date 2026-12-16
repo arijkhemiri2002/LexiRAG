@@ -85,7 +85,11 @@ def _mean(values: list) -> float | None:
     return round(statistics.mean(values), 4) if values else None
 
 
-def run_ragas(records: list[dict], judge_llm, embeddings, max_workers: int = 2) -> tuple[dict, list[dict]]:
+RAGAS_METRICS = ("faithfulness", "answer_relevancy", "context_recall")
+
+
+def run_ragas(records: list[dict], judge_llm, embeddings, max_workers: int = 2,
+              metrics: Sequence[str] = RAGAS_METRICS) -> tuple[dict, list[dict]]:
     """Compute RAGAS metrics on answered in-scope questions.
 
     Returns (aggregate scores, per-question scores).
@@ -107,9 +111,13 @@ def run_ragas(records: list[dict], judge_llm, embeddings, max_workers: int = 2) 
         }
         for r in rows
     ])
+    # strictness=1: Answer Relevancy generates one question per answer instead of 3,
+    # because some APIs (Groq) refuse several completions per request (n > 1).
+    available = {"faithfulness": Faithfulness(), "answer_relevancy": ResponseRelevancy(strictness=1),
+                 "context_recall": LLMContextRecall()}
     result = evaluate(
         dataset,
-        metrics=[Faithfulness(), ResponseRelevancy(), LLMContextRecall()],
+        metrics=[available[m] for m in metrics],
         llm=LangchainLLMWrapper(judge_llm),
         embeddings=LangchainEmbeddingsWrapper(embeddings),
         run_config=RunConfig(max_workers=max_workers, timeout=240, max_retries=6, max_wait=90),
@@ -121,13 +129,18 @@ def run_ragas(records: list[dict], judge_llm, embeddings, max_workers: int = 2) 
     per_question = []
     for r, (_, row) in zip(rows, df.iterrows()):
         per_question.append({"id": r["id"], **{c: _clean(row[c]) for c in metric_cols}})
+    return aggregate_ragas(per_question), per_question
+
+
+def aggregate_ragas(per_question: list[dict]) -> dict:
+    """Mean of each RAGAS metric over the questions it could score."""
     aggregate = {}
-    for c in metric_cols:
-        vals = [v for v in (p[c] for p in per_question) if v is not None]
+    for c in RAGAS_METRICS:
+        vals = [p[c] for p in per_question if p.get(c) is not None]
         aggregate[c] = round(statistics.mean(vals), 4) if vals else None
         aggregate[f"{c}_n_scored"] = len(vals)
-    aggregate["n_questions"] = len(rows)
-    return aggregate, per_question
+    aggregate["n_questions"] = len(per_question)
+    return aggregate
 
 
 def _clean(value) -> float | None:

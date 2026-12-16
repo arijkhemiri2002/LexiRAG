@@ -219,7 +219,17 @@ class LegalAssistant:
                     logger.info("Budget de tokens atteint : réponse demandée sans nouvel outil.")
                     break
                 else:
-                    ai = self._llm_auto.invoke(messages)
+                    try:
+                        ai = self._llm_auto.invoke(messages)
+                    except Exception as exc:  # noqa: BLE001 - provider-specific error types
+                        # A malformed tool call (Groq: 400 tool_use_failed) in a later round:
+                        # the articles already retrieved are kept and a final answer is
+                        # requested without tools, instead of failing the whole question.
+                        if not _is_tool_choice_error(exc):
+                            raise
+                        logger.warning("Appel d'outil invalide au tour %d : réponse demandée sans outil.",
+                                       round_idx + 1)
+                        break
                 messages.append(ai)
                 if not ai.tool_calls:
                     final = ai

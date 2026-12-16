@@ -9,10 +9,15 @@ Compares four retrieval systems over the same chunks:
 
 Writes results/retrieval_benchmark.json and results/retrieval_benchmark.csv.
 
-Usage: python scripts/run_retrieval_benchmark.py
+Usage:
+    python scripts/run_retrieval_benchmark.py
+    python scripts/run_retrieval_benchmark.py --eval-set data/eval/eval_heldout.jsonl --name heldout
+        # held-out questions, never used to tune the thresholds: the relevance
+        # thresholds from .env are applied unchanged. Writes retrieval_benchmark_heldout.*
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import logging
@@ -33,9 +38,14 @@ KS = (1, 3, 5, 10)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--eval-set", type=Path, default=None, help="fichier JSONL de questions")
+    parser.add_argument("--name", default=None, help="suffixe des fichiers de résultats")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
     settings = get_settings()
-    items = load_eval_set()
+    items = load_eval_set(args.eval_set) if args.eval_set else load_eval_set()
+    stem = f"retrieval_benchmark_{args.name}" if args.name else "retrieval_benchmark"
     dense = LegalRetriever(settings)
     bm25 = BM25Retriever(load_chunks(settings.chunks_path))
 
@@ -57,12 +67,13 @@ def main() -> int:
     report["embedding_model"] = settings.embedding_model
     report["reranker_model"] = settings.reranker_model
     report["collection"] = settings.collection_name
+    report["eval_set"] = str((args.eval_set or Path("data/eval/eval_set.jsonl")).as_posix())
 
     out_dir = PROJECT_ROOT / "results"
     out_dir.mkdir(exist_ok=True)
-    with open(out_dir / "retrieval_benchmark.json", "w", encoding="utf-8") as f:
+    with open(out_dir / f"{stem}.json", "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
-    with open(out_dir / "retrieval_benchmark.csv", "w", encoding="utf-8", newline="") as f:
+    with open(out_dir / f"{stem}.csv", "w", encoding="utf-8", newline="") as f:
         cols = ["system"] + list(next(iter(report["systems"].values())).keys())
         cols = list(dict.fromkeys(cols + [c for s in report["systems"].values() for c in s]))
         writer = csv.DictWriter(f, fieldnames=cols)
@@ -77,7 +88,7 @@ def main() -> int:
     for name in specs:
         d = report["systems"][name]
         print(name, {k: v for k, v in d.items() if k.startswith(("top1", "relevance", "out_of", "in_scope"))})
-    print(f"-> {out_dir / 'retrieval_benchmark.json'}")
+    print(f"-> {out_dir / (stem + '.json')}")
     return 0
 
 
