@@ -1,234 +1,178 @@
-# LexiRAG – French-language legal assistant for Tunisian contract law
+# LexiRAG
 
-LexiRAG answers legal questions in French using the **Tunisian Code des obligations et des
-contrats (COC)**. It retrieves the relevant articles, generates an answer grounded only in
-those articles, cites the exact article numbers, checks those citations and warns when the
-available documents are not sufficient.
+**A French-language legal RAG assistant for Tunisian contract law.**
 
-- **Corpus:** official French edition of the COC, published by the Tunisian Ministry of Justice and
-  consolidated under law n° 2005-87 (PDF, 204 pages, 1,409 articles).
-- **RAG:** `intfloat/multilingual-e5-small` embeddings, stored in Qdrant, then reranked by a
-  multilingual cross-encoder.
-- **Tool calling:** an MCP server exposes `search_legal_articles` and `get_article`. A LangChain
-  chat model calls these tools natively, and every answer goes through a tool call.
-- **Evaluation:** Recall@K, Precision@K, MRR and nDCG for retrieval; RAGAS plus citation and
-  abstention metrics for generation.
-- **Interface:** a Streamlit chat with citations, excerpts, history and insufficient-evidence
-  warnings. Conversations are saved to `data/conversations/` and listed in the sidebar, where
-  they can be reopened, continued or deleted.
+LexiRAG is an AI-powered legal assistant that answers questions about the Tunisian Code of Obligations and Contracts (COC). It retrieves relevant legal articles, generates context-grounded answers, provides article-level citations, and indicates when the available information is insufficient.
 
----
+## Features
 
-## 1. Data source and verification
+- **Document ingestion:** PDF extraction, text processing, article parsing, and metadata management.
+- **Semantic search:** Multilingual embeddings with Qdrant vector storage and cross-encoder reranking.
+- **RAG pipeline:** Context-grounded answer generation using LangChain.
+- **MCP integration:** Legal search tools exposed through an MCP server, enabling native LLM tool calling.
+- **Source citations:** Article references and supporting excerpts in generated answers.
+- **Conversation history:** Save, reopen, continue, and delete conversations.
+- **Evaluation:** Retrieval metrics and RAGAS-based generation evaluation.
+- **Web interface:** Interactive Streamlit application.
 
-| | |
+## Tech Stack
+
+| Component | Technology |
 |---|---|
-| Document | *Code des Obligations et des Contrats*, edition updated and revised in accordance with law n° 2005-87 of 15 August 2005, published by the Ministère de la Justice et des Droits de l'Homme (République Tunisienne) |
-| Retrieved from | WIPO Lex, record TN034: <https://www.wipo.int/wipolex/fr/legislation/details/8186> |
-| Language | French (the PDF has a text layer, so no OCR is needed) |
-| File | `data/raw/pdf/tn034fr.pdf`, SHA-256 `66a915c1…54659` (checked by `scripts/download_sources.py`) |
-| Coverage | All article numbers from 1 to 1632 are accounted for: 1,399 articles in force, 10 individually repealed articles and 8 repealed ranges (225 numbers) (`data/processed/ingestion_report.json`) |
+| Language | Python |
+| RAG framework | LangChain |
+| LLM | Groq / OpenAI-compatible APIs |
+| Embeddings | multilingual-e5-small |
+| Vector database | Qdrant |
+| Reranking | Cross-encoder |
+| Tool integration | MCP |
+| Interface | Streamlit |
+| Evaluation | RAGAS, Recall@K, Precision@K, MRR, nDCG |
+| Testing | Pytest |
 
-The source suggested in the brief, legislation.tn, could not be reached from the development
-machine (connection timeout or HTTP 503).
+## Architecture
 
-The PDF text was **cross-checked against an independent source**, the French HTML edition on
-Jurisite Tunisie (<https://www.jurisitetunisie.com/tunisie/codes/coc/menu.html>), using
-`scripts/verify_against_jurisite.py`:
-
-- 1,299 articles are present in both sources.
-- Mean normalised text similarity is **0.990** (median 1.0).
-- 96.1 % of articles have a similarity of at least 0.95.
-
-Most of the 33 articles below 0.9 are cases where Jurisite words the article differently or
-where my extraction of the Jurisite page is imperfect. The full list is in
-`results/source_verification.json`.
-
-> **Limitation:** the corpus is the 2005 consolidated edition. Amendments made after 2005 are
-> not included. The assistant says so in its answers and in the interface. It does not provide
-> legal advice.
-
-## 2. Architecture
-
-```
-            ┌──────────────────────── Streamlit UI / CLI ───────────────────────┐
-question ──▶│ LegalAssistant (LangChain chat model + bind_tools, explicit loop) │
-            │   round 1: tool_choice = search_legal_articles (forced)          │
-            │   rounds 2..N: model decides (search again / get_article / answer)│
-            │   post-checks: citation verification, insufficient evidence      │
-            └──────────────┬────────────────────────────────────────────────────┘
-                           │ MCP (stdio, persistent session, langchain-mcp-adapters)
-            ┌──────────────▼──────────────┐
-            │ MCP server "lexirag-coc"    │  tools: search_legal_articles, get_article
-            │  LegalRetriever             │
-            │   exact article lookup  ────┼──▶ Qdrant payload filter
-            │   dense search (E5)     ────┼──▶ Qdrant (cosine, 1,424 chunks)
-            │   cross-encoder rerank      │
-            └─────────────────────────────┘
-Offline: PDF ─▶ PyMuPDF ─▶ cleaning ─▶ article parser (livre/titre/chapitre/section, notes,
-         repealed ranges) ─▶ LangChain Documents (1 article = 1 chunk, long articles split)
-         ─▶ E5 "passage:" embeddings ─▶ Qdrant
+```text
+User Question
+      |
+      v
+Streamlit Interface
+      |
+      v
+LangChain Agent
+      |
+      v
+MCP Tools
+      |
+      v
+Legal Retrieval
+  |           |
+Qdrant     Reranker
+      |
+      v
+Relevant Legal Articles
+      |
+      v
+LLM Answer Generation
+      |
+      v
+Citation Verification
+      |
+      v
+Grounded Answer
 ```
 
-[docs/architecture.md](docs/architecture.md) explains each design decision, and
-[docs/evaluation.md](docs/evaluation.md) describes the benchmarks.
+## Data Source
 
-## 3. Installation
+The knowledge base is built from the French edition of the Tunisian Code of Obligations and Contracts, consolidated under Law No. 2005-87.
 
-Prerequisites: Python 3.12 and about 1.5 GB of disk space for PyTorch and the models.
+Source: [WIPO Lex – Tunisian Legislation](https://www.wipo.int/wipolex/fr/legislation/details/8186)
+
+**Legal limitation:** The corpus reflects the 2005 consolidated edition and does not include subsequent amendments. LexiRAG is an informational assistant, not a substitute for professional legal advice.
+
+## Installation
+
+**Requirements:** Python 3.12, Docker, and a Groq or compatible LLM API key.
+
+1. Clone the repository:
+
+```bash
+git clone <repository-url>
+cd LexiRAG
+```
+
+2. Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # then set GROQ_API_KEY (or OPENAI_API_KEY + LLM_PROVIDER=openai)
+
+# Windows
+.venv\Scripts\activate
 ```
 
-**Qdrant in Docker (recommended).** `docker-compose.yml` starts the official image
-(`qdrant/qdrant:v1.20.4`). The data is stored in the named volume `lexirag_qdrant_storage`, so it
-persists across container restarts and removals:
+3. Install dependencies:
 
 ```bash
-docker compose up -d                 # start Qdrant (dashboard: http://localhost:6333/dashboard)
-# in .env: QDRANT_URL=http://localhost:6333
-python scripts/build_index.py        # first time only: creates the coc_tunisie collection
-docker compose down                  # stop (data kept); `down -v` would delete the volume
+python -m pip install -r requirements.txt
 ```
 
-Without `QDRANT_URL`, Qdrant runs in **embedded local mode** (`data/qdrant`), with no server
-needed.
-
-## 4. Usage
+4. Configure environment variables:
 
 ```bash
-python scripts/download_sources.py        # 1. download and verify the official PDF
-python scripts/build_index.py             # 2. parse, chunk, embed, index in Qdrant (~1-2 min on CPU)
-streamlit run app/streamlit_app.py        # 3. chat interface
-
-# Command line
-python scripts/ask.py "Quel est le délai pour agir en garantie des vices cachés ?"
-python scripts/ask.py --search-only "vices cachés"     # MCP tool only, no LLM key required
-
-# MCP server on its own (e.g. for MCP Inspector or another MCP client)
-python -m src.mcp_server.server                                   # stdio
-python -m src.mcp_server.server --transport streamable-http --port 8765
-
-# Benchmarks
-python scripts/run_retrieval_benchmark.py      # -> results/retrieval_benchmark.{json,csv}
-python scripts/run_generation_benchmark.py     # needs an LLM key -> results/generation_*.json, ragas_scores.csv
-python scripts/verify_against_jurisite.py      # -> results/source_verification.json
-
-# Tests
-pytest                     # all tests (integration tests need the built index)
-pytest -m "not integration"
+copy .env.example .env
 ```
 
-When no LLM key is configured, the Streamlit app switches to **search-only mode**. It still
-calls the MCP tool and shows the articles it finds, but it generates no answer.
+Add your API key to `.env`.
 
-> **Local-mode note (only without Docker):** embedded Qdrant can be opened by only one process at a time. The app and
-> the CLI access it through the MCP server subprocess. Do not run `build_index.py` or the
-> retrieval benchmark while the app is running, or use a Qdrant server (`QDRANT_URL`).
+5. Start Qdrant:
 
-> **Groq free tier.** The free tier allows about 100 requests per day, 7–8k input tokens per
-> minute and 1k output tokens per minute. Each question uses 2–4 LLM requests, so the assistant
-> is kept within these limits: results are compacted before being sent to the model
-> (`LLM_MAX_INPUT_TOKENS`), answers are capped (`LLM_MAX_OUTPUT_TOKENS`) and searches are limited
-> (`MAX_TOOL_ROUNDS=3`). When the per-minute limit is reached, the client waits and retries, so an
-> answer can take up to about a minute. When the daily limit is reached, a clear message is shown.
-
-## 5. Results
-
-### Retrieval (`results/retrieval_benchmark.json`)
-
-These figures cover 35 in-scope questions plus 4 out-of-scope ones. Relevance is judged at the
-article level.
-
-| System | MRR | Recall@1 | Recall@5 | Recall@10 | Precision@5 | nDCG@5 | nDCG@10 |
-|---|---|---|---|---|---|---|---|
-| BM25 (baseline) | 0.546 | 0.371 | 0.671 | 0.786 | 0.149 | 0.564 | 0.601 |
-| Hybrid RRF (dense + BM25) | 0.708 | 0.557 | 0.814 | 0.929 | 0.177 | 0.713 | 0.753 |
-| Dense E5 + Qdrant | 0.795 | 0.657 | 0.871 | 0.900 | 0.194 | 0.800 | 0.810 |
-| **Dense + cross-encoder rerank (used by the app)** | **0.848** | **0.743** | **0.886** | 0.886 | 0.194 | **0.840** | **0.840** |
-
-Precision@5 is capped by the number of relevant articles: most questions have only one.
-
-**Insufficient-evidence signal.** The top-1 reranker score separates in-scope from out-of-scope
-questions much better than the cosine score does:
-
-- At threshold −1.0, all 4 out-of-scope questions are flagged, and 5 of the 35 in-scope questions
-  (14 %) are flagged wrongly.
-- Cosine scores of the two groups overlap: in-scope minimum 0.838, out-of-scope maximum 0.851.
-
-This threshold was chosen on this small evaluation set, so the estimate is optimistic (see
-docs/evaluation.md).
-
-### Generation (RAGAS, citations, abstention)
-
-**Not yet measured.** The assistant has been run manually with Groq, but the 39-question benchmark has not been run yet. Run `python scripts/run_generation_benchmark.py` once a key is set in `.env`. The script
-writes Faithfulness, Answer Relevancy and Context Recall (RAGAS) together with the citation and
-abstention metrics. The tool-calling path itself is tested end-to-end against the real MCP server
-with a scripted model (see §6).
-
-## 6. Requirements checklist
-
-Status meanings:
-- ✅ **verified:** executed on the real corpus, or covered by a passing test.
-- ⚠️ **implemented, not verified:** the code exists but has not been run against a real external service.
-
-| Requirement | Status | Evidence |
-|---|---|---|
-| PDF loading | ✅ verified | `src/ingestion/pdf_loader.py`; official PDF loaded (204 pages) |
-| Text extraction and cleaning | ✅ verified | footnote separation, typography normalisation, line re-flow; `tests/test_ingestion.py` |
-| Chunking | ✅ verified | one article per chunk, long articles split (1,424 chunks); `tests/test_ingestion.py` |
-| Metadata management | ✅ verified | article id, livre/titre/chapitre/section, pages, amendment note, status, source URL |
-| Source tracking and citations | ✅ verified | `RetrievedArticle.citation`; citation verifier `src/generation/citations.py`; tests |
-| Multilingual Sentence Transformer embeddings | ✅ verified | `intfloat/multilingual-e5-small` with query/passage prefixes |
-| Qdrant vector database | ✅ verified | embedded mode, 1,424 points; `tests/test_integration.py` |
-| Semantic retrieval | ✅ verified | retrieval benchmark (§5) and integration tests |
-| Context-based answer generation | ✅ verified (manual runs) | `src/generation/agent.py`; real Groq runs (`qwen/qwen3.8-27b`) on in-scope, repealed and out-of-scope questions, via both the CLI and the Streamlit app |
-| Citations linked to retrieved articles | ✅ verified (logic) | unverified citations are flagged (`tests/test_agent.py`) |
-| MCP server with `search_legal_articles` | ✅ verified | `src/mcp_server/server.py`; real stdio server exercised in `tests/test_integration.py` |
-| LLM integration through real tool calling | ✅ verified | the model issues `search_legal_articles` / `get_article` calls that run on the MCP server; if a model rejects the forced `tool_choice`, the application runs the search itself (`tests/test_agent.py`) |
-| LangChain (no LangGraph) | ✅ | langchain-core, text splitters, langchain-qdrant, langchain-mcp-adapters, ChatGroq/ChatOpenAI |
-| Retrieval benchmark (Recall/Precision@K, MRR, nDCG) | ✅ verified | `results/retrieval_benchmark.json` / `.csv` |
-| RAGAS (Faithfulness, Answer Relevancy) | ⚠️ implemented, not run | needs an LLM key: `scripts/run_generation_benchmark.py` |
-| Evaluation dataset | ✅ | `data/eval/eval_set.jsonl`: 39 questions, expected articles and reference answers, all checked against the corpus |
-| Streamlit chat interface | ✅ verified | `tests/test_app.py` (search-only mode); also driven with the real LLM, including a follow-up question that uses the history |
-| Answers, references, excerpts, history, warnings | ✅ verified (search-only mode) | same test: history, excerpts and insufficient-evidence warning |
-| Saved conversations, history sidebar | ✅ verified (search-only mode) | `tests/test_app.py` (save, new conversation, reopen) and `tests/test_conversations.py` |
-| Unit tests | ✅ | 34 tests (`pytest`) |
-| Environment variables for keys | ✅ | `.env.example`; no credentials in code |
-
-## 7. Project structure
-
+```bash
+docker compose up -d
 ```
+
+6. Build the vector index (first run):
+
+```bash
+python scripts/download_sources.py
+python scripts/build_index.py
+```
+
+## Run the Application
+
+```bash
+python -m streamlit run app/streamlit_app.py
+```
+
+The application will be available at:
+
+`http://localhost:8501`
+
+## Evaluation
+
+LexiRAG includes:
+
+- **Retrieval evaluation:** Recall@K, Precision@K, Mean Reciprocal Rank (MRR), and nDCG.
+- **Generation evaluation:** Faithfulness, Answer Relevancy, and Context Recall using RAGAS.
+- **Citation and abstention checks:** Verification of cited articles and handling of insufficient evidence.
+
+Run the retrieval benchmark:
+
+```bash
+python scripts/run_retrieval_benchmark.py
+```
+
+Run the generation benchmark:
+
+```bash
+python scripts/run_generation_benchmark.py
+```
+
+Generation evaluation requires an LLM API key.
+
+## Tests
+
+```bash
+python -m pytest -v
+```
+
+## Project Structure
+
+```text
 LexiRAG/
-├── app/streamlit_app.py           # chat interface
-├── data/
-│   ├── raw/pdf/tn034fr.pdf        # official source (WIPO Lex)
-│   ├── processed/                 # articles.jsonl, chunks.jsonl, repealed ranges, ingestion report
-│   └── eval/eval_set.jsonl        # evaluation questions
-├── docs/                          # architecture.md, evaluation.md
-├── results/                       # benchmark outputs (JSON/CSV)
-├── scripts/                       # download, build index, ask, benchmarks, source verification
+├── app/             # Streamlit interface and styles
+├── data/            # Legal documents and evaluation dataset
+├── docs/            # Architecture and evaluation documentation
+├── results/         # Benchmark results
+├── scripts/         # Ingestion, indexing and evaluation scripts
 ├── src/
-│   ├── config.py                  # settings from environment variables
-│   ├── ingestion/                 # pdf_loader, parser, chunking, pipeline
-│   ├── retrieval/                 # embeddings (E5), vector_store (Qdrant), retriever, lexical (BM25)
-│   ├── generation/                # llm, prompts, mcp_client, agent, citations
-│   ├── mcp_server/server.py       # MCP tools
-│   └── evaluation/                # metrics, dataset, retrieval_eval, generation_eval
-└── tests/
+│   ├── ingestion/   # PDF processing and article extraction
+│   ├── retrieval/   # Embeddings, Qdrant and reranking
+│   ├── generation/  # LLM, agent and citation verification
+│   ├── mcp_server/ # MCP tools
+│   └── evaluation/ # Evaluation metrics
+└── tests/           # Automated tests
 ```
 
-## 8. Known limitations
+---
 
-- The corpus is the 2005 edition, so later amendments are missing. Jurisite shows some wording
-  differences.
-- The evaluation set is small (39 questions, written from the corpus). The metrics show trends,
-  not statistically robust estimates.
-- Some articles are still missed by retrieval. For example, article 56 on *dol* is not found for a
-  paraphrased question, and repealed ranges are poorly matched by semantic search, although exact
-  references work. See the per-question details in `results/retrieval_benchmark.json`.
-- The cross-encoder adds about 1 s of CPU time per search.
+**LexiRAG — Making Tunisian legal information easier to access through AI.**
