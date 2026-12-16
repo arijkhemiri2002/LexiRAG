@@ -12,6 +12,7 @@ __pycache__/
 # Generated data (rebuild with scripts/build_index.py / verify_against_jurisite.py)
 data/qdrant/
 data/raw/jurisite/
+data/conversations/
 *.part
 
 # IDE / OS

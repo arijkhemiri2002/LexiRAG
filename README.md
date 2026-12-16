@@ -14,7 +14,8 @@ available documents are not sufficient.
 - **Evaluation:** Recall@K, Precision@K, MRR and nDCG for retrieval; RAGAS plus citation and
   abstention metrics for generation.
 - **Interface:** a Streamlit chat with citations, excerpts, history and insufficient-evidence
-  warnings.
+  warnings. Conversations are saved to `data/conversations/` and listed in the sidebar, where
+  they can be reopened, continued or deleted.
 
 ---
 
@@ -195,7 +196,8 @@ Status meanings:
 | Evaluation dataset | ✅ | `data/eval/eval_set.jsonl`: 39 questions, expected articles and reference answers, all checked against the corpus |
 | Streamlit chat interface | ✅ verified | `tests/test_app.py` (search-only mode); also driven with the real LLM, including a follow-up question that uses the history |
 | Answers, references, excerpts, history, warnings | ✅ verified (search-only mode) | same test: history, excerpts and insufficient-evidence warning |
-| Unit tests | ✅ | 29 tests (`pytest`) |
+| Saved conversations, history sidebar | ✅ verified (search-only mode) | `tests/test_app.py` (save, new conversation, reopen) and `tests/test_conversations.py` |
+| Unit tests | ✅ | 34 tests (`pytest`) |
 | Environment variables for keys | ✅ | `.env.example`; no credentials in code |
 
 ## 7. Project structure

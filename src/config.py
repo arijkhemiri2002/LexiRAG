@@ -58,6 +58,11 @@ class Settings:
     )
     collection_name: str = field(default_factory=lambda: _env("QDRANT_COLLECTION", "coc_tunisie"))
 
+    # --- Chat history (Streamlit) ----------------------------------------
+    conversations_dir: Path = field(
+        default_factory=lambda: _path("CONVERSATIONS_DIR", PROJECT_ROOT / "data/conversations")
+    )
+
     # --- Retrieval --------------------------------------------------------
     top_k: int = field(default_factory=lambda: int(_env("TOP_K", "5")))
     # Multilingual cross-encoder used to rerank the dense candidates

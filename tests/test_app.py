@@ -35,16 +35,21 @@ def mcp_clients(monkeypatch):
     st.cache_resource.clear()
 
 
-def test_chat_search_only_mode(monkeypatch, mcp_clients):
+def test_chat_search_only_mode(monkeypatch, mcp_clients, tmp_path):
     from streamlit.testing.v1 import AppTest
+
+    from src.conversations import ConversationStore
 
     # force the no-LLM path regardless of the local .env
     monkeypatch.setenv("LLM_PROVIDER", "groq")
     monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("CONVERSATIONS_DIR", str(tmp_path))
     at = AppTest.from_file(str(PROJECT_ROOT / "app/streamlit_app.py"), default_timeout=300)
     at.run()
     assert not at.exception
-    assert "❌" in "".join(m.value for m in at.sidebar.markdown)  # LLM reported as missing
+    assert "LLM non configuré" in "".join(m.value for m in at.sidebar.markdown)  # LLM reported as missing
+    assert at.sidebar.toggle[0].value is True  # search-only mode forced
+    assert len(at.button) >= 4 and any("vices cachés" in b.label for b in at.button)  # example questions
 
     at.chat_input[0].set_value("Quel est le délai de prescription de droit commun ?").run()
     assert not at.exception
@@ -59,3 +64,26 @@ def test_chat_search_only_mode(monkeypatch, mcp_clients):
     assert not at.exception
     assert any("insuffisants" in w.value for w in at.warning)
     assert len(at.session_state["messages"]) == 4
+
+    # the conversation is saved to disk and listed in the sidebar
+    saved = ConversationStore(tmp_path).list()
+    assert len(saved) == 1 and saved[0]["n_messages"] == 4
+    assert saved[0]["title"].startswith("Quel est le délai de prescription")
+    first_id = saved[0]["id"]
+
+    # a new conversation starts empty; the old one can be reopened
+    next(b for b in at.sidebar.button if "Nouvelle conversation" in b.label).click().run()
+    assert not at.exception
+    assert at.session_state["messages"] == []
+    next(b for b in at.sidebar.button if b.key == f"conv_{first_id}").click().run()
+    assert not at.exception
+    assert len(at.session_state["messages"]) == 4
+    assert at.session_state["conv"]["id"] == first_id
+
+    # an example question asks it directly, in a new conversation
+    next(b for b in at.sidebar.button if "Nouvelle conversation" in b.label).click().run()
+    next(b for b in at.button if b.key == "example_1").click().run()
+    assert not at.exception
+    assert at.session_state["messages"][0]["content"].startswith("À quel âge")
+    assert len(at.session_state["messages"]) == 2
+    assert len(ConversationStore(tmp_path).list()) == 2

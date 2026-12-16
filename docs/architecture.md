@@ -111,8 +111,17 @@ The server is built on FastMCP from the official MCP Python SDK and exposes two 
 
 ## 6. Interface (`app/streamlit_app.py`)
 
-* The chat is kept in `st.session_state` (conversation history). The last 3 exchanges are passed
-  to the LLM as context.
+* The current chat is kept in `st.session_state`. The last 2 exchanges are passed to the LLM as
+  context (memory for follow-up questions), and the sources of earlier answers count as
+  retrieved when citations are checked.
+* Look and feel: theme in `.streamlit/config.toml`, styles in `app/style.css`. An empty
+  conversation shows a welcome panel with corpus figures and example questions; each answer
+  carries status chips (grounded / insufficient evidence, verified citations, articles used,
+  response time).
+* Each conversation is saved after every answer as one JSON file in `data/conversations/`
+  (`src/conversations.py`; folder set by `CONVERSATIONS_DIR`). The sidebar lists them, most
+  recent first: a click reopens a conversation and its memory, and it can be continued or
+  deleted. Empty conversations are not saved.
 * Each answer shows:
   - an **insufficient-evidence warning** with its reasons;
   - an error for unverified citations;
